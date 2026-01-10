@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+requests
+jinja2
+# macOS specific dependencies
+pyobjc-framework-Cocoa; sys_platform == 'darwin'
+pyobjc-framework-Quartz; sys_platform == 'darwin'
+psutil

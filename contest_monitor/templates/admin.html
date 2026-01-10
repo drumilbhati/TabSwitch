@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contest Admin Dashboard</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; display: flex; gap: 20px; }
+        #sidebar { width: 300px; border-right: 1px solid #ccc; padding-right: 20px; }
+        #content { flex-grow: 1; }
+        h1, h2 { color: #333; }
+        .participant-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+        .participant-item:hover { background-color: #f0f0f0; }
+        .participant-item.active { background-color: #e0e0ff; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f4f4f4; }
+        .suspicious { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="sidebar">
+    <h2>Participants</h2>
+    <div id="participant-list">Loading...</div>
+</div>
+
+<div id="content">
+    <h1>Activity Logs</h1>
+    <h3 id="current-user">Select a participant to view logs</h3>
+    <button onclick="refreshLogs()" id="refresh-btn" style="display:none;">Refresh Logs</button>
+    <table>
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Application</th>
+                <th>Window Title</th>
+            </tr>
+        </thead>
+        <tbody id="logs-body">
+            <!-- Logs go here -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    let currentParticipantId = null;
+
+    async function fetchParticipants() {
+        const res = await fetch('/api/participants');
+        const participants = await res.json();
+        const listDiv = document.getElementById('participant-list');
+        listDiv.innerHTML = '';
+        participants.forEach(p => {
+            const div = document.createElement('div');
+            div.className = 'participant-item';
+            div.innerText = `${p.full_name} (${p.roll_no})`;
+            div.onclick = () => selectParticipant(p.id, p.full_name, div);
+            listDiv.appendChild(div);
+        });
+    }
+
+    async function selectParticipant(id, name, element) {
+        currentParticipantId = id;
+        document.getElementById('current-user').innerText = `Logs for: ${name}`;
+        document.getElementById('refresh-btn').style.display = 'inline-block';
+        
+        // Highlight active
+        document.querySelectorAll('.participant-item').forEach(e => e.classList.remove('active'));
+        element.classList.add('active');
+
+        await fetchLogs(id);
+    }
+
+    async function fetchLogs(id) {
+        if (!id) return;
+        const res = await fetch(`/api/logs/${id}`);
+        const logs = await res.json();
+        const tbody = document.getElementById('logs-body');
+        tbody.innerHTML = '';
+        
+        logs.forEach(log => {
+            const tr = document.createElement('tr');
+            
+            // basic heuristic for suspicious activity
+            const app = log.application.toLowerCase();
+            const title = log.window_title.toLowerCase();
+            const isSuspicious = app.includes('chatgpt') || app.includes('claude') || title.includes('openai') || title.includes('copilot');
+
+            tr.innerHTML = `
+                <td>${log.timestamp}</td>
+                <td class="${isSuspicious ? 'suspicious' : ''}">${log.application}</td>
+                <td>${log.window_title}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function refreshLogs() {
+        fetchLogs(currentParticipantId);
+    }
+
+    // Auto-refresh logs every 5 seconds if a user is selected
+    setInterval(() => {
+        if (currentParticipantId) fetchLogs(currentParticipantId);
+    }, 5000);
+
+    // Initial load
+    fetchParticipants();
+    // Refresh participants list occasionally
+    setInterval(fetchParticipants, 10000);
+
+</script>
+
+</body>
+</html>

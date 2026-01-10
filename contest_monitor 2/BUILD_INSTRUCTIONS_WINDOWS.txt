@@ -1,0 +1,29 @@
+
+---------------------------------------------------------
+   HOW TO BUILD THE CONTEST CLIENT ON WINDOWS
+---------------------------------------------------------
+
+1. Install Python
+   - Download "Python 3.x" from https://www.python.org/downloads/
+   - IMPORTANT: During installation, check the box "Add Python to PATH".
+
+2. Open Terminal
+   - Open the folder containing 'client.py'.
+   - Right-click inside the folder -> "Open in Terminal" (or PowerShell).
+
+3. Install Dependencies
+   - Run this command:
+     pip install -r requirements.txt
+   - Then install PyInstaller:
+     pip install pyinstaller
+
+4. Build the EXE
+   - Run this command:
+     pyinstaller --onefile --name contest_client_win client.py
+
+5. Done!
+   - You will find the new 'contest_client_win.exe' in the 'dist' folder.
+   - Move this file to the main folder and run it:
+     .\dist\contest_client_win.exe --register --url http://10.169.145.13:8000
+
+---------------------------------------------------------
